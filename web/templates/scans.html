@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% set active = 'scans' %}
+{% block title %}LVS — Scan History{% endblock %}
+{% block content %}
+<h1>Scan history</h1>
+<p class="sub"><span class="num">{{ scans|length }}</span> scans archived in <code>output/scans/</code></p>
+
+{% if scans %}
+<div class="table-wrap">
+<table>
+  <caption class="sr-only">Archived scans, newest first</caption>
+  <thead>
+    <tr>
+      <th scope="col">Timestamp</th>
+      <th scope="col">Profile</th>
+      <th scope="col">Scanned</th>
+      <th scope="col">Valid</th>
+      <th scope="col">Top picks</th>
+      <th scope="col"><span class="sr-only">Actions</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for s in scans %}
+    <tr>
+      <td class="num">{{ s.timestamp }}</td>
+      <td>{{ s.profile }}</td>
+      <td class="num">{{ s.scanned }}</td>
+      <td class="num">{{ s.valid }}</td>
+      <td class="num">{{ s.top_count }}</td>
+      <td><a href="/scan/{{ s.id }}" aria-label="View scan {{ s.timestamp }}">View &rsaquo;</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="empty-state">
+  <h2>No scans yet</h2>
+  <p>Run <code>python3 scan.py</code> to generate your first scan.</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% set active = 'backtests' %}
+{% block title %}LVS — Backtests{% endblock %}
+{% block content %}
+<h1>Backtest history</h1>
+<p class="sub"><span class="num">{{ items|length }}</span> runs in <code>output/backtests/</code></p>
+
+{% if items %}
+<div class="table-wrap">
+<table>
+  <caption class="sr-only">Archived backtest runs, newest first</caption>
+  <thead>
+    <tr>
+      <th scope="col">Timestamp</th>
+      <th scope="col">Kind</th>
+      <th scope="col">Sample</th>
+      <th scope="col">Win rate</th>
+      <th scope="col">Avg return</th>
+      <th scope="col">Alpha</th>
+      <th scope="col"><span class="sr-only">Actions</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for i in items %}
+    <tr>
+      <td class="num">{{ i.timestamp }}</td>
+      <td>{{ i.kind }}</td>
+      <td class="num">{{ i.n }}</td>
+      <td class="num">{% if i.win_rate is not none %}{{ '%.1f'|format(i.win_rate * 100) }}%{% else %}—{% endif %}</td>
+      <td class="num {% if i.avg_ret and i.avg_ret > 0 %}pos{% elif i.avg_ret and i.avg_ret < 0 %}neg{% endif %}">
+        {% if i.avg_ret is not none %}{{ '%+.2f'|format(i.avg_ret) }}%{% else %}—{% endif %}
+      </td>
+      <td class="num">{% if i.alpha is not none %}${{ '{:,}'.format(i.alpha|int) }}{% else %}—{% endif %}</td>
+      <td><a href="/backtest/{{ i.id }}" aria-label="View backtest {{ i.timestamp }}">View &rsaquo;</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="empty-state">
+  <h2>No backtests yet</h2>
+  <p>Run <code>python3 backtest/strategy.py</code> or <code>python3 backtest/calibrate_kelly.py</code>.</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% set active = 'scans' %}
+{% block title %}LVS — Scan {{ scan_id }}{% endblock %}
+{% block content %}
+<section class="hero" aria-labelledby="hero-title">
+  <h1 id="hero-title">Scan detail</h1>
+  <p class="hero-meta">
+    <span class="num">{{ timestamp }}</span>
+    · {{ scan.investor_type or 'regime-adaptive' }} profile
+    · <span class="num">{{ scan.valid }}</span> of <span class="num">{{ scan.scanned }}</span> scored
+  </p>
+  <div class="hero-actions">
+    <a class="btn" href="/scans">&larr; All scans</a>
+  </div>
+</section>
+
+<div class="btn-row" style="margin-bottom: var(--space-3);">
+  <h2 style="margin: 0; flex: 1 1 auto;">Top picks ({{ scan.top|length }})</h2>
+  <label class="diag-toggle">
+    <input type="checkbox" class="diag-input" checked>
+    Diagnostics
+  </label>
+</div>
+{% with picks = scan.top, caption = 'Top picks for this scan' %}
+  {% include '_picks_table.html' %}
+{% endwith %}
+
+<h2>Full scored universe</h2>
+
+<form class="filter-bar" method="get" action="/scan/{{ scan_id }}" role="search" aria-label="Filter and sort universe">
+  <label for="f-sector">Sector</label>
+  <select id="f-sector" name="sector">
+    <option value="">All sectors</option>
+    {% for sec in sectors_available %}
+      <option value="{{ sec }}" {% if sector == sec %}selected{% endif %}>{{ sec }}</option>
+    {% endfor %}
+  </select>
+
+  <label for="f-sort">Sort</label>
+  <select id="f-sort" name="sort">
+    <option value="-composite" {% if sort == '-composite' %}selected{% endif %}>Score (high → low)</option>
+    <option value="composite"  {% if sort == 'composite'  %}selected{% endif %}>Score (low → high)</option>
+    <option value="ticker"     {% if sort == 'ticker'     %}selected{% endif %}>Ticker (A → Z)</option>
+    <option value="-price"     {% if sort == '-price'     %}selected{% endif %}>Price (high → low)</option>
+    <option value="-size"      {% if sort == '-size'      %}selected{% endif %}>Position size (high → low)</option>
+    <option value="-piotroski" {% if sort == '-piotroski' %}selected{% endif %}>Piotroski (high → low)</option>
+    <option value="-momentum"  {% if sort == '-momentum'  %}selected{% endif %}>Momentum (high → low)</option>
+    <option value="-quality"   {% if sort == '-quality'   %}selected{% endif %}>Quality (high → low)</option>
+  </select>
+
+  <label for="f-perpage">Per page</label>
+  <select id="f-perpage" name="per_page">
+    {% for n in [50, 100, 200, 500] %}
+      <option value="{{ n }}" {% if per_page == n %}selected{% endif %}>{{ n }}</option>
+    {% endfor %}
+  </select>
+
+  <span class="spacer"></span>
+  <button class="btn primary" type="submit">Apply</button>
+  {% if sector or sort != '-composite' or per_page != 100 %}
+    <a class="btn ghost" href="/scan/{{ scan_id }}">Reset</a>
+  {% endif %}
+</form>
+
+<p class="sub" style="margin-bottom: var(--space-2);">
+  Showing <span class="num">{{ start_index + 1 }}</span>–<span class="num">{{ start_index + page_picks|length }}</span>
+  of <span class="num">{{ total }}</span>
+  {% if sector %} · filtered to <strong>{{ sector }}</strong>{% endif %}
+</p>
+
+{% with picks = page_picks, caption = 'Full scored universe', rank_offset = start_index %}
+  {% include '_picks_table.html' %}
+{% endwith %}
+
+{% if pages > 1 %}
+<nav class="pager" aria-label="Universe pagination">
+  <span class="page-info">Page <span class="num">{{ page }}</span> of <span class="num">{{ pages }}</span></span>
+  <span class="page-links">
+    {% if page > 1 %}
+      <a class="btn" href="{{ pager_url(1) }}" aria-label="First page">« First</a>
+      <a class="btn" href="{{ pager_url(page - 1) }}" rel="prev" aria-label="Previous page">‹ Prev</a>
+    {% endif %}
+    {% if page < pages %}
+      <a class="btn" href="{{ pager_url(page + 1) }}" rel="next" aria-label="Next page">Next ›</a>
+      <a class="btn" href="{{ pager_url(pages) }}" aria-label="Last page">Last »</a>
+    {% endif %}
+  </span>
+</nav>
+{% endif %}
+{% endblock %}

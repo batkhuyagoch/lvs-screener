@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% set active = 'home' %}
+{% block title %}LVS — Latest Scan{% endblock %}
+{% block content %}
+<section class="hero" aria-labelledby="hero-title">
+  <h1 id="hero-title">Latest scan</h1>
+  <p class="hero-meta">
+    <span class="num">{{ timestamp }}</span>
+    · {{ scan.investor_type or 'regime-adaptive' }} profile
+    · <span class="num">{{ scan.valid }}</span> of <span class="num">{{ scan.scanned }}</span> scored
+  </p>
+  <div class="hero-actions">
+    <a class="btn primary" href="/scan/{{ scan_id }}">Open full scan</a>
+    <a class="btn" href="/scans">All scans ({{ scan_count }})</a>
+  </div>
+</section>
+
+<div class="btn-row" style="margin-bottom: var(--space-3);">
+  <h2 style="margin: 0; flex: 1 1 auto;">Top picks ({{ scan.top|length }})</h2>
+  <label class="diag-toggle">
+    <input type="checkbox" class="diag-input" checked>
+    Diagnostics
+  </label>
+</div>
+{% with picks = scan.top, caption = 'Top picks for latest scan' %}
+  {% include '_picks_table.html' %}
+{% endwith %}
+{% endblock %}

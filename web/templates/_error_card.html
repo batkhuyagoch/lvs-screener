@@ -1,0 +1,13 @@
+{#
+  Friendly error card. Expects:
+    title   — optional heading (default: "Data unavailable")
+    message — error message text
+    retry_url — optional URL for a "Retry" button (default: current page)
+#}
+{% set _title = title|default('Data unavailable') %}
+{% set _retry = retry_url|default(request.url.path) %}
+<div class="card error-card" role="alert" aria-live="polite">
+  <h3>{{ _title }}</h3>
+  <p>{{ message }}</p>
+  <a class="btn" href="{{ _retry }}">Retry</a>
+</div>

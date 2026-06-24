@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% set active = 'backtests' %}
+{% block title %}LVS — Backtest {{ bt_id }}{% endblock %}
+{% block content %}
+<section class="hero" aria-labelledby="hero-title">
+  <h1 id="hero-title">{{ kind }}</h1>
+  <p class="hero-meta"><span class="num">{{ timestamp }}</span></p>
+  <div class="hero-actions">
+    <a class="btn" href="/backtests">&larr; All backtests</a>
+  </div>
+</section>
+
+{% set summary = bt.summary or {} %}
+
+<div class="grid">
+  <div class="card">
+    <h3 style="border:none;margin:0 0 var(--space-2);padding:0;">Summary</h3>
+    <dl class="kv">
+      {% for key, val in summary.items() %}
+        {% if val is not mapping %}
+        <dt>{{ key }}</dt>
+        <dd class="num">{{ val }}</dd>
+        {% endif %}
+      {% endfor %}
+    </dl>
+  </div>
+
+  {% if summary.by_band %}
+  <div class="card">
+    <h3 style="border:none;margin:0 0 var(--space-2);padding:0;">By composite band</h3>
+    <div class="table-wrap">
+    <table>
+      <caption class="sr-only">Backtest results grouped by composite score band</caption>
+      <thead>
+        <tr>
+          <th scope="col">Band</th>
+          <th scope="col">n</th>
+          <th scope="col">Win</th>
+          <th scope="col">Avg ret</th>
+          <th scope="col">Avg win</th>
+          <th scope="col">Avg loss</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for band, stats in summary.by_band.items() %}
+        <tr>
+          <td>{{ band }}</td>
+          <td class="num">{{ stats.n }}</td>
+          <td class="num">{{ '%.1f'|format(stats.win_rate * 100) }}%</td>
+          <td class="num {% if stats.avg_ret > 0 %}pos{% elif stats.avg_ret < 0 %}neg{% endif %}">{{ '%+.2f'|format(stats.avg_ret) }}%</td>
+          <td class="num pos">{% if stats.avg_win %}+{{ '%.2f'|format(stats.avg_win) }}%{% else %}—{% endif %}</td>
+          <td class="num neg">{% if stats.avg_loss %}-{{ '%.2f'|format(stats.avg_loss) }}%{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{% if bt.picks %}
+<h2>Pick-level returns ({{ bt.picks|length }})</h2>
+<div class="table-wrap">
+<table>
+  <caption class="sr-only">Individual picks and their realized returns</caption>
+  <thead>
+    <tr>
+      <th scope="col">Entry date</th>
+      <th scope="col">Ticker</th>
+      <th scope="col">Sector</th>
+      <th scope="col">Composite</th>
+      <th scope="col">Return</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for p in bt.picks %}
+    <tr>
+      <td class="num">{{ p.entry_date }}</td>
+      <td><span class="ticker">{{ p.ticker }}</span></td>
+      <td class="muted">{{ p.sector }}</td>
+      <td class="num">{{ '%.1f'|format(p.composite) }}</td>
+      <td class="num {% if p['return'] > 0 %}pos{% elif p['return'] < 0 %}neg{% endif %}">
+        {{ '%+.2f'|format(p['return']) }}%
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+
+{% if bt.cohorts %}
+<h2>Cohorts ({{ bt.cohorts|length }})</h2>
+<div class="table-wrap">
+<table>
+  <caption class="sr-only">Performance grouped by drawdown cohort</caption>
+  <thead>
+    <tr>
+      <th scope="col">Period</th>
+      <th scope="col" title="SPX drawdown">SPX dd</th>
+      <th scope="col">Picks</th>
+      <th scope="col" title="Equal-weight return">Equal wt</th>
+      <th scope="col" title="Conviction-weight return">Conv wt</th>
+      <th scope="col">SPX</th>
+      <th scope="col">Alpha</th>
+      <th scope="col">Spearman</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for c in bt.cohorts %}
+    <tr>
+      <td>{{ c.period }}</td>
+      <td class="num neg">{{ c.spx_drawdown }}%</td>
+      <td class="num">{{ c.top_n }}</td>
+      <td class="num {% if c.eq_return > 0 %}pos{% elif c.eq_return < 0 %}neg{% endif %}">{{ '%+.2f'|format(c.eq_return) }}%</td>
+      <td class="num {% if c.conv_return > 0 %}pos{% elif c.conv_return < 0 %}neg{% endif %}">{{ '%+.2f'|format(c.conv_return) }}%</td>
+      <td class="num">{{ '%+.2f'|format(c.spx_return) }}%</td>
+      <td class="num {% if c.conv_alpha > 0 %}pos{% elif c.conv_alpha < 0 %}neg{% endif %}">{{ '%+.2f'|format(c.conv_alpha) }}%</td>
+      <td class="num">{% if c.spearman_corr is not none %}{{ '%.3f'|format(c.spearman_corr) }}{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

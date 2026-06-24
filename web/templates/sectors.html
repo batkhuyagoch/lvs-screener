@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% set active = 'sectors' %}
+{% block title %}LVS — Sectors{% endblock %}
+{% block content %}
+<h1>Sector leaderboard</h1>
+<p class="sub">60-day relative strength vs SPX · live data</p>
+
+{% if error %}
+  {% with message = error, title = 'Could not load sector data' %}
+    {% include '_error_card.html' %}
+  {% endwith %}
+{% elif ranked %}
+<div class="table-wrap">
+<table>
+  <caption class="sr-only">Sectors ranked by 60-day relative strength vs SPX</caption>
+  <thead>
+    <tr>
+      <th scope="col">Rank</th>
+      <th scope="col">Sector</th>
+      <th scope="col">ETF</th>
+      <th scope="col">60d return</th>
+      <th scope="col">RS vs SPX</th>
+      <th scope="col">Regime</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for s in ranked %}
+    <tr>
+      <td class="muted num">{{ loop.index }}</td>
+      <td><strong>{{ s.sector }}</strong></td>
+      <td class="muted">{{ s.etf }}</td>
+      <td class="num {% if s.ret > 0 %}pos{% elif s.ret < 0 %}neg{% endif %}">{{ '%+.2f'|format(s.ret) }}%</td>
+      <td class="num {% if s.rs > 0 %}pos{% elif s.rs < 0 %}neg{% endif %}">{{ '%+.2f'|format(s.rs) }}%</td>
+      <td><span class="tag {{ s.regime|lower }}" aria-label="Regime {{ s.regime }}">{{ s.regime }}</span></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="empty-state">
+  <h2>No sector data</h2>
+  <p>yfinance may be unavailable. Try again in a moment.</p>
+</div>
+{% endif %}
+{% endblock %}

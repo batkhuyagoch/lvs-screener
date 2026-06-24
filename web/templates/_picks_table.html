@@ -1,0 +1,89 @@
+{#
+  Reusable pick table — expects `picks` (list of scored-stock dicts).
+
+  Desktop/tablet: wide table with rank, ticker, sector pill, price, composite,
+  size, signal, and diagnostic columns (moat, piotroski, momentum, quality)
+  that can be hidden via the diagnostics toggle.
+
+  Phone (<=640px): collapses to a compact card list.
+
+  Optional args:
+    caption      — screen-reader caption for the table (default: "Stock picks")
+    rank_offset  — int added to loop.index for paginated sections (default: 0)
+#}
+{% set _caption = caption|default('Stock picks') %}
+{% set _rank_offset = rank_offset|default(0) %}
+
+<div class="table-wrap picks">
+<table>
+  <caption class="sr-only">{{ _caption }}</caption>
+  <thead>
+    <tr>
+      <th scope="col" aria-label="Rank">#</th>
+      <th scope="col">Ticker</th>
+      <th scope="col">Sector</th>
+      <th scope="col">Price</th>
+      <th scope="col">Score</th>
+      <th scope="col">Size</th>
+      <th scope="col">Signal</th>
+      <th scope="col" class="diag">Moat</th>
+      <th scope="col" class="diag" title="Piotroski F-score">Piot</th>
+      <th scope="col" class="diag" title="Momentum score">Mom</th>
+      <th scope="col" class="diag" title="Quality score">Qual</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for p in picks %}
+    {% set sec = p.get('sector_regime', 'NEUTRAL') %}
+    {% set sig = p.get('signal', '') %}
+    {% set sig_class = ('strong' if sig=='STRONG BUY' else ('buy' if sig=='BUY' else ('hold' if sig=='HOLD' else ('distress' if sig=='DISTRESS' else 'avoid')))) %}
+    {% set size = p.get('position_size_pct', 0) or 0 %}
+    <tr>
+      <td class="muted num">{{ _rank_offset + loop.index }}</td>
+      <td><span class="ticker">{{ p.ticker }}</span></td>
+      <td>
+        <span class="tag {{ sec|lower }}"
+              title="{{ p.sector }} — regime {{ sec }}"
+              aria-label="Sector {{ p.sector }}, regime {{ sec }}">{{ sec }}</span>
+      </td>
+      <td class="num">{% if p.price %}${{ '%.2f'|format(p.price) }}{% else %}—{% endif %}</td>
+      <td class="num"><strong>{{ '%.1f'|format(p.composite) }}</strong></td>
+      <td class="num {% if size >= 3 %}pos{% elif size == 0 %}muted{% endif %}">
+        {% if size > 0 %}{{ '%.1f'|format(size) }}%{% else %}—{% endif %}
+      </td>
+      <td>
+        <span class="tag {{ sig_class }}" aria-label="Signal: {{ sig or 'none' }}">{{ sig }}</span>
+      </td>
+      <td class="muted diag">{{ p.moat_label }}</td>
+      <td class="num diag">{{ '%.0f'|format(p.piotroski) }}</td>
+      <td class="num diag">{{ '%.0f'|format(p.momentum) }}</td>
+      <td class="num diag">{{ '%.0f'|format(p.quality) }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<ul class="pick-cards" aria-label="{{ _caption }}">
+  {% for p in picks %}
+  {% set sec = p.get('sector_regime', 'NEUTRAL') %}
+  {% set sig = p.get('signal', '') %}
+  {% set sig_class = ('strong' if sig=='STRONG BUY' else ('buy' if sig=='BUY' else ('hold' if sig=='HOLD' else ('distress' if sig=='DISTRESS' else 'avoid')))) %}
+  {% set size = p.get('position_size_pct', 0) or 0 %}
+  <li class="pick-card">
+    <span class="rank num">{{ _rank_offset + loop.index }}</span>
+    <div class="meta">
+      <span class="ticker">{{ p.ticker }}</span>
+      <span class="row">
+        <span class="tag {{ sig_class }}">{{ sig }}</span>
+        <span class="tag {{ sec|lower }}">{{ sec }}</span>
+      </span>
+      <span class="row">
+        <span class="num">{% if p.price %}${{ '%.2f'|format(p.price) }}{% else %}—{% endif %}</span>
+        <span>{% if size > 0 %}size {{ '%.1f'|format(size) }}%{% endif %}</span>
+      </span>
+    </div>
+    <span class="score num">{{ '%.1f'|format(p.composite) }}</span>
+  </li>
+  {% endfor %}
+</ul>

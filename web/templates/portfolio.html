@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% set active = 'portfolio' %}
+{% block title %}LVS — Portfolio{% endblock %}
+{% block content %}
+<h1>Active positions</h1>
+<p class="sub"><span class="num">{{ positions|length }}</span> positions · live exit signals</p>
+
+{% if error %}
+  {% with message = error, title = 'Could not compute exit signals' %}
+    {% include '_error_card.html' %}
+  {% endwith %}
+{% elif results %}
+<div class="table-wrap">
+<table>
+  <caption class="sr-only">Active positions with exit signals</caption>
+  <thead>
+    <tr>
+      <th scope="col">Ticker</th>
+      <th scope="col">Signal</th>
+      <th scope="col">Urgency</th>
+      <th scope="col">P&amp;L</th>
+      <th scope="col">Days</th>
+      <th scope="col">Primary reason</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in results %}
+    {% set sig = r.get('signal','HOLD') %}
+    {% set sig_class = ('distress' if sig=='HARD_STOP' else ('avoid' if sig=='SOFT_SELL' else ('hold' if sig=='REASSESS' else 'buy'))) %}
+    <tr>
+      <td><span class="ticker">{{ r.ticker }}</span></td>
+      <td><span class="tag {{ sig_class }}" aria-label="Exit signal: {{ sig }}">{{ sig }}</span></td>
+      <td class="num">{{ r.urgency }}%</td>
+      <td class="num {% if (r.gain_loss_pct or 0) > 0 %}pos{% elif (r.gain_loss_pct or 0) < 0 %}neg{% endif %}">
+        {% if r.gain_loss_pct is not none %}{{ '%+.1f'|format(r.gain_loss_pct) }}%{% else %}—{% endif %}
+      </td>
+      <td class="num">{{ r.days_held }}d</td>
+      <td class="muted">{{ r.primary_reason }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="empty-state">
+  <h2>No positions</h2>
+  <p>Add entries to <code>portfolio.json</code> to see exit signals.</p>
+</div>
+{% endif %}
+{% endblock %}
